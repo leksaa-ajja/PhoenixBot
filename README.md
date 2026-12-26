@@ -9,7 +9,7 @@ a durable SQLite task scheduler and discord-hybrid-sharding.
 
 ## Running it
 
-1. Install Node.js 22.5 or newer.
+1. Install Node.js 22.13 or newer.
 2. `npm install`
 3. Copy `example.config.json` to `config.json` and `example.env` to `.env`, then fill them in.
 4. `npm start`
