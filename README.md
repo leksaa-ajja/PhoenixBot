@@ -11,7 +11,7 @@ a durable SQLite task scheduler and discord-hybrid-sharding.
 
 1. Install Node.js 22.13 or newer.
 2. `npm install`
-3. Copy `example.config.json` to `config.json` and `example.env` to `.env`, then fill them in.
+3. Copy `example.config.json` to `config.json` and `example.env` to `.env`, then set `DISCORD_TOKEN` in `.env` and fill in the remaining settings.
 4. `npm start`
 
 | Script | What it does |
