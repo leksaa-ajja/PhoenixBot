@@ -40,7 +40,7 @@ class ReadyListener extends Listener {
       }
       client.user.setPresence({
         activities: [{
-          name: `/help || phoenix.sylveondev.xyz 🦊`,
+          name: "Sonic 💤 | Era Development",
           type: ActivityType.Watching,
         }],
         status: "idle",
