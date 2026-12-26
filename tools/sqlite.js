@@ -32,7 +32,14 @@ const getDatabase = () => {
       updated_at INTEGER NOT NULL DEFAULT (unixepoch()),
       PRIMARY KEY (collection, id)
     );
-    CREATE INDEX IF NOT EXISTS documents_collection ON documents(collection);\n    CREATE TABLE IF NOT EXISTS scheduled_jobs (\n      id TEXT PRIMARY KEY,\n      name TEXT NOT NULL,\n      payload TEXT NOT NULL,\n      due_at INTEGER NOT NULL\n    );\n    CREATE INDEX IF NOT EXISTS scheduled_jobs_due ON scheduled_jobs(due_at);
+    CREATE INDEX IF NOT EXISTS documents_collection ON documents(collection);
+    CREATE TABLE IF NOT EXISTS scheduled_jobs (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      payload TEXT NOT NULL,
+      due_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS scheduled_jobs_due ON scheduled_jobs(due_at);
   `);
   return db;
 };
@@ -88,14 +95,22 @@ const applyUpdate = (doc, update = {}, inserting = false) => {
       for (const [key, value] of Object.entries(values)) setPath(doc, key, clone(value));
     } else if (op === "$unset") {
       for (const key of Object.keys(values)) unsetPath(doc, key);
-    } else if (op === "$max") {\n      for (const [key, value] of Object.entries(values)) { const current = getPath(doc, key); if (current === undefined || current < value) setPath(doc, key, value); }\n    } else if (op === "$inc") {
+    } else if (op === "$max") {
+      for (const [key, value] of Object.entries(values)) { const current = getPath(doc, key); if (current === undefined || current < value) setPath(doc, key, value); }
+    } else if (op === "$inc") {
       for (const [key, value] of Object.entries(values)) setPath(doc, key, Number(getPath(doc, key) || 0) + value);
     } else if (op === "$push") {
       for (const [key, value] of Object.entries(values)) {
         const current = getPath(doc, key) || [];
         setPath(doc, key, [...current, ...(value?.$each || [value])]);
       }
-    } else if (op === "$addToSet") {\n      for (const [key, value] of Object.entries(values)) {\n        const current = getPath(doc, key) || [];\n        const additions = value?.$each || [value];\n        setPath(doc, key, [...current, ...additions.filter((item) => !current.some((existing) => JSON.stringify(existing) === JSON.stringify(item)))]);\n      }\n    } else if (op === "$pull") {
+    } else if (op === "$addToSet") {
+      for (const [key, value] of Object.entries(values)) {
+        const current = getPath(doc, key) || [];
+        const additions = value?.$each || [value];
+        setPath(doc, key, [...current, ...additions.filter((item) => !current.some((existing) => JSON.stringify(existing) === JSON.stringify(item)))]);
+      }
+    } else if (op === "$pull") {
       for (const [key, value] of Object.entries(values)) {
         const current = getPath(doc, key) || [];
         setPath(doc, key, current.filter((item) => !matchesValue(item, value)));
@@ -129,7 +144,8 @@ class Query {
     const rows = this.model._all().filter((doc) => matches(doc, this.filter));
     if (this.mode === "count") return rows.length;
     if (this.mode === "update") return this.model._updateRows(rows, this.filter, this.update, this.options);
-    if (this.mode === "delete") return this.model._deleteRows(rows);
+    if (this.mode === "deleteOne") return this.model._deleteRows(rows.slice(0, 1));
+    if (this.mode === "deleteMany") return this.model._deleteRows(rows);
     if (this.mode === "findOneAndUpdate") {
       let doc = rows[0];
       if (!doc && this.options.upsert) {
@@ -156,7 +172,8 @@ class Query {
     const result = selected.map((doc) => this.projection
       ? Object.fromEntries(this.projection.filter((key) => getPath(doc, key) !== undefined).map((key) => [key, getPath(doc, key)]).concat([["_id", doc._id]]))
       : doc);
-    const attach = (doc) => doc ? Object.assign(doc, { set: (values) => Object.assign(doc, clone(values)), save: async () => this.model._save(doc), deleteOne: async () => ({ acknowledged: true, deletedCount: this.model._delete(doc._id) }) }) : null;\n    return this.mode === "one" ? attach(result[0] ?? null) : result.map(attach);
+    const attach = (doc) => doc ? Object.assign(doc, { set: (values) => Object.assign(doc, clone(values)), save: async () => this.model._save(doc), deleteOne: async () => ({ acknowledged: true, deletedCount: this.model._delete(doc._id) }) }) : null;
+    return this.mode === "one" ? attach(result[0] ?? null) : result.map(attach);
   }
 }
 
@@ -194,7 +211,8 @@ const createModel = (collection, defaults = {}) => {
     deleteMany(filter) { return new Query(this, filter, "delete"); },
     findOneAndUpdate(filter, update, options = {}) { return new Query(this, filter, "findOneAndUpdate", update, options); },
     findOneAndDelete(filter) { return new Query(this, filter, "findOneAndDelete"); },
-    findByIdAndDelete(id) { return new Query(this, { _id: String(id) }, "findByIdAndDelete"); },\n    findByIdAndUpdate(id, update, options = {}) { return new Query(this, { _id: String(id) }, "findOneAndUpdate", update, options); },
+    findByIdAndDelete(id) { return new Query(this, { _id: String(id) }, "findByIdAndDelete"); },
+    findByIdAndUpdate(id, update, options = {}) { return new Query(this, { _id: String(id) }, "findOneAndUpdate", update, options); },
     async create(input) { return this._save({ ...clone(defaults), ...clone(input), _id: input._id || require("node:crypto").randomUUID() }); },
     async deleteById(id) { return { acknowledged: true, deletedCount: this._delete(id) }; },
   };
