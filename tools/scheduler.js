@@ -3,6 +3,7 @@
 const { getDatabase } = require("./sqlite");
 
 const timers = new Map();
+const dueTimes = new Map();
 let client;
 let started = false;
 
@@ -39,6 +40,7 @@ function arm(job) {
   }, Math.min(delay, 2_147_000_000));
   timer.unref?.();
   timers.set(job.id, timer);
+  dueTimes.set(job.id, Number(job.due_at));
 }
 
 async function schedule(name, payload, delay, id = `${name}-${require("node:crypto").randomUUID()}`) {
@@ -84,7 +86,7 @@ function start(discordClient) {
   // are picked up. The conditional DELETE above ensures only one cluster runs each job.
   const poll = setInterval(() => {
     const pending = getDatabase().prepare("SELECT id,name,payload,due_at FROM scheduled_jobs").all();
-    for (const job of pending) if (!timers.has(job.id)) arm(job);
+    for (const job of pending) if (dueTimes.get(job.id) !== Number(job.due_at)) arm(job);
   }, 5000);
   poll.unref?.();
 }
