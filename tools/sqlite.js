@@ -95,7 +95,7 @@ const applyUpdate = (doc, update = {}, inserting = false) => {
         const current = getPath(doc, key) || [];
         setPath(doc, key, [...current, ...(value?.$each || [value])]);
       }
-    } else if (op === "$pull") {
+    } else if (op === "$addToSet") {\n      for (const [key, value] of Object.entries(values)) {\n        const current = getPath(doc, key) || [];\n        const additions = value?.$each || [value];\n        setPath(doc, key, [...current, ...additions.filter((item) => !current.some((existing) => JSON.stringify(existing) === JSON.stringify(item)))]);\n      }\n    } else if (op === "$pull") {
       for (const [key, value] of Object.entries(values)) {
         const current = getPath(doc, key) || [];
         setPath(doc, key, current.filter((item) => !matchesValue(item, value)));
