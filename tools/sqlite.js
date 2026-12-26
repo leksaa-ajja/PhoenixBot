@@ -156,7 +156,7 @@ class Query {
     const result = selected.map((doc) => this.projection
       ? Object.fromEntries(this.projection.filter((key) => getPath(doc, key) !== undefined).map((key) => [key, getPath(doc, key)]).concat([["_id", doc._id]]))
       : doc);
-    const attach = (doc) => doc ? Object.assign(doc, { save: async () => this.model._save(doc), deleteOne: async () => ({ acknowledged: true, deletedCount: this.model._delete(doc._id) }) }) : null;\n    return this.mode === "one" ? attach(result[0] ?? null) : result.map(attach);
+    const attach = (doc) => doc ? Object.assign(doc, { set: (values) => Object.assign(doc, clone(values)), save: async () => this.model._save(doc), deleteOne: async () => ({ acknowledged: true, deletedCount: this.model._delete(doc._id) }) }) : null;\n    return this.mode === "one" ? attach(result[0] ?? null) : result.map(attach);
   }
 }
 
