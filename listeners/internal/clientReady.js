@@ -30,8 +30,10 @@ class ReadyListener extends Listener {
         `Bot client successfully started as ${username} (${id})`,
       );
       require("../../tools/timedMessages").startTimedMessages();
-      // The website's command list, for when it runs without the bot (dashboard-only mode).
-      // Each cluster watches the shared SQLite job table; a conditional delete\n      // ensures only one cluster executes a given job.\n      require("../../tools/scheduler").start(client);\n      if (!client.cluster || client.cluster.id === 0) {\n        require("../../tools/commandCatalog").saveCatalog();
+      // Each cluster watches the shared SQLite job table; a conditional delete
+      // ensures only one cluster executes a given job.
+      require("../../tools/scheduler").start(client);
+      if (!client.cluster || client.cluster.id === 0) {\n        require("../../tools/commandCatalog").saveCatalog();
         // Recover reminders that came due while the bot was offline.
         require("../../tools/reminders").recoverReminders().catch((err) => console.error("[reminders] Recovery failed", err));
         // YouTube, Twitch, Bluesky... notifications.
