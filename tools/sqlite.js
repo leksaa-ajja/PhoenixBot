@@ -32,7 +32,7 @@ const getDatabase = () => {
       updated_at INTEGER NOT NULL DEFAULT (unixepoch()),
       PRIMARY KEY (collection, id)
     );
-    CREATE INDEX IF NOT EXISTS documents_collection ON documents(collection);
+    CREATE INDEX IF NOT EXISTS documents_collection ON documents(collection);\n    CREATE TABLE IF NOT EXISTS scheduled_jobs (\n      id TEXT PRIMARY KEY,\n      name TEXT NOT NULL,\n      payload TEXT NOT NULL,\n      due_at INTEGER NOT NULL\n    );\n    CREATE INDEX IF NOT EXISTS scheduled_jobs_due ON scheduled_jobs(due_at);
   `);
   return db;
 };
