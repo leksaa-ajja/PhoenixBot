@@ -58,6 +58,21 @@ async function cancel(id) {
   return getDatabase().prepare("DELETE FROM scheduled_jobs WHERE id = ?").run(id).changes > 0;
 }
 
+async function cancelGuild(guildId) {
+  const rows = getDatabase().prepare("SELECT id,payload FROM scheduled_jobs").all();
+  let removed = 0;
+  for (const row of rows) {
+    let payload;
+    try { payload = JSON.parse(row.payload); } catch { continue; }
+    if (String(payload.guildid ?? payload.guildId ?? "") !== String(guildId)) continue;
+    const timer = timers.get(row.id);
+    if (timer) clearTimeout(timer);
+    timers.delete(row.id);
+    removed += getDatabase().prepare("DELETE FROM scheduled_jobs WHERE id = ?").run(row.id).changes;
+  }
+  return removed;
+}
+
 function start(discordClient) {
   if (started) return;
   client = discordClient;
@@ -74,4 +89,4 @@ function start(discordClient) {
   poll.unref?.();
 }
 
-module.exports = { schedule, cancel, start };
+module.exports = { schedule, cancel, cancelGuild, start };
