@@ -38,9 +38,12 @@ class ReadyListener extends Listener {
         // YouTube, Twitch, Bluesky... notifications.
         require("../../tools/notifications").start();
       }
-      client.user.setActivity({
-        name: `/help || phoenix.sylveondev.xyz 🦊`,
-        type: ActivityType.Custom,
+      client.user.setPresence({
+        activities: [{
+          name: `/help || phoenix.sylveondev.xyz 🦊`,
+          type: ActivityType.Watching,
+        }],
+        status: "idle",
       });
     }
   }
