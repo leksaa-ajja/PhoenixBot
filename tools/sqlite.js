@@ -45,6 +45,12 @@ const getDatabase = () => {
 };
 
 const clone = (value) => value == null ? value : JSON.parse(JSON.stringify(value));
+const resolveDefaults = (value) => {
+  if (typeof value === "function") return value();
+  if (Array.isArray(value)) return value.map(resolveDefaults);
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, resolveDefaults(item)]));
+  return value;
+};
 const idOf = (doc) => String(doc?._id ?? doc?.id ?? "");
 const getPath = (obj, pathName) => pathName.split(".").reduce((v, k) => v == null ? undefined : v[k], obj);
 const setPath = (obj, pathName, value) => {
@@ -183,7 +189,7 @@ const createModel = (collection, defaults = {}) => {
     _all() {
       return getDatabase().prepare("SELECT data FROM documents WHERE collection = ?").all(collection).map((row) => JSON.parse(row.data));
     },
-    _defaults(filter = {}) { return { ...clone(defaults), ...clone(filter), _id: idOf(filter) || require("node:crypto").randomUUID() }; },
+    _defaults(filter = {}) { return { ...resolveDefaults(defaults), ...clone(filter), _id: idOf(filter) || require("node:crypto").randomUUID() }; },
     _save(doc) {
       const value = clone(doc);
       value._id ||= require("node:crypto").randomUUID();
@@ -213,7 +219,7 @@ const createModel = (collection, defaults = {}) => {
     findOneAndDelete(filter) { return new Query(this, filter, "findOneAndDelete"); },
     findByIdAndDelete(id) { return new Query(this, { _id: String(id) }, "findByIdAndDelete"); },
     findByIdAndUpdate(id, update, options = {}) { return new Query(this, { _id: String(id) }, "findOneAndUpdate", update, options); },
-    async create(input) { return this._save({ ...clone(defaults), ...clone(input), _id: input._id || require("node:crypto").randomUUID() }); },
+    async create(input) { return this._save({ ...resolveDefaults(defaults), ...clone(input), _id: input._id || require("node:crypto").randomUUID() }); },
     async deleteById(id) { return { acknowledged: true, deletedCount: this._delete(id) }; },
   };
   return model;
