@@ -1,18 +1,20 @@
+require("dotenv").config();
+
+const { token } = require("./tools/config");
 const { PhoenixClient } = require("./tools/PhoenixClient");
-const fs = require("fs");
-const clients = [];
 
-process.on(`message`, function(msg) {
-  const theowner = JSON.parse(
-    fs.readFileSync(__dirname + "/custombots.json", "utf8"),
-  ).find((b) => b.token == msg);
-  if (theowner) {
-    exports.owner = theowner;
-    require("./tools/database").connect();
-    const client = new PhoenixClient();
-    client.login(msg);
-  }
+async function start() {
+  await require("./tools/database").connect();
+
+  const client = new PhoenixClient();
+  client.once("ready", () => {
+    console.log(`Custom-mode bot logged in as ${client.user.tag}.`);
+  });
+
+  await client.login(token());
+}
+
+start().catch((error) => {
+  console.error("[custombot] Failed to start:", error);
+  process.exitCode = 1;
 });
-
-exports.clients = clients;
-exports.list = __dirname + "/custombots.json";
