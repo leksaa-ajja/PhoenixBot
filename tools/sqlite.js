@@ -7,7 +7,7 @@
  * interface close to the old document API lets commands and dashboard routes
  * migrate without changing their business logic all at once.
  *
- * Requires Node.js 22.5+ (node:sqlite).
+ * Requires Node.js 22.13+ (node:sqlite).
  */
 const { DatabaseSync } = require("node:sqlite");
 const path = require("node:path");
