@@ -17,15 +17,8 @@ class GuildDelete extends Listener {
       });
     }
 
-    // Drop pending scheduled tasks (temp bans, autokicks) for the guild we left.
-    const jobs = await this.container.tasks
-      .list({ types: ["delayed", "waiting", "prioritized"] })
-      .catch(() => []);
-    await Promise.all(
-      jobs
-        .filter((job) => job?.data?.guildid == guild.id)
-        .map((job) => job.remove().catch(() => undefined)),
-    );
+    // Drop pending SQLite jobs for the guild we left.
+    await require("../../tools/scheduler").cancelGuild(guild.id);
   }
 }
 module.exports = { GuildDelete };
