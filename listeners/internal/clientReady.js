@@ -33,7 +33,8 @@ class ReadyListener extends Listener {
       // Each cluster watches the shared SQLite job table; a conditional delete
       // ensures only one cluster executes a given job.
       require("../../tools/scheduler").start(client);
-      if (!client.cluster || client.cluster.id === 0) {\n        require("../../tools/commandCatalog").saveCatalog();
+      if (!client.cluster || client.cluster.id === 0) {
+        require("../../tools/commandCatalog").saveCatalog();
         // Recover reminders that came due while the bot was offline.
         require("../../tools/reminders").recoverReminders().catch((err) => console.error("[reminders] Recovery failed", err));
         // YouTube, Twitch, Bluesky... notifications.
