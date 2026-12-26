@@ -49,13 +49,41 @@ async function main() {
       }
       continue;
     }
-    if (file.includes(`${path.sep}scheduled-tasks${path.sep}`)) continue;
     try {
       require(file);
     }
     catch (err) {
       fail(`require ${path.relative(root, file)}`, err);
     }
+  }
+
+  // Exercise the SQLite adapter in an isolated temporary database.
+  const sqlitePath = path.join(require("os").tmpdir(), `phoenixbot-smoke-${process.pid}.sqlite`);
+  process.env.SQLITE_PATH = sqlitePath;
+  try {
+    const { createModel, close } = require("../tools/sqlite");
+    const Probe = createModel(`smoke-${process.pid}`, { value: 0, items: [] });
+    await Probe.updateOne({ _id: "probe" }, { $setOnInsert: { value: 1 } }, { upsert: true });
+    let doc = await Probe.findById("probe");
+    if (!doc || doc.value !== 1) throw new Error("SQLite upsert/read failed");
+    doc.value = 2;
+    await doc.save();
+    await Probe.updateOne({ _id: "probe" }, { $addToSet: { items: "ok" } });
+    doc = await Probe.findById("probe");
+    if (doc.value !== 2 || !doc.items.includes("ok")) throw new Error("SQLite document update failed");
+    if (await Probe.countDocuments({ value: 2 }) !== 1) throw new Error("SQLite count query failed");
+    await Probe.deleteOne({ _id: "probe" });
+    if (await Probe.countDocuments({}) !== 0) throw new Error("SQLite delete failed");
+    close();
+    for (const suffix of ["", "-wal", "-shm"]) {
+      const file = sqlitePath + suffix;
+      if (fs.existsSync(file)) fs.unlinkSync(file);
+    }
+    delete process.env.SQLITE_PATH;
+    console.log("SQLite adapter: read/write/update/delete passed.");
+  } catch (err) {
+    try { require("../tools/sqlite").close(); } catch {}
+    fail("SQLite adapter", err);
   }
 
   const client = new SapphireClient({
