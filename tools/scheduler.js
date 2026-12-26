@@ -25,7 +25,7 @@ function arm(job) {
     if (delay > 2_147_000_000) return arm({ ...job, due_at: Date.now() + 86_400_000 });
     timers.delete(job.id);
     const db = getDatabase();
-    db.prepare("DELETE FROM scheduled_jobs WHERE id = ?").run(job.id);
+    const claimed = db.prepare("DELETE FROM scheduled_jobs WHERE id = ? AND due_at = ?").run(job.id, job.due_at);\n    if (!claimed.changes) return;
     try {
       const handler = handlers[job.name];
       if (!handler) throw new Error(`Unknown scheduled task: ${job.name}`);
@@ -63,7 +63,7 @@ function start(discordClient) {
   started = true;
   const jobs = getDatabase().prepare("SELECT id,name,payload,due_at FROM scheduled_jobs ORDER BY due_at").all();
   for (const job of jobs) arm(job);
-  console.log(`[scheduler] Restored ${jobs.length} persisted job(s) from SQLite.`);
+  console.log(`[scheduler] Restored ${jobs.length} persisted job(s) from SQLite.`);\n  // Every cluster polls the shared SQLite file so jobs created by another cluster\n  // are picked up. The conditional DELETE above ensures only one cluster runs each job.\n  const poll = setInterval(() => {\n    const pending = getDatabase().prepare("SELECT id,name,payload,due_at FROM scheduled_jobs").all();\n    for (const job of pending) if (!timers.has(job.id)) arm(job);\n  }, 5000);\n  poll.unref?.();
 }
 
 module.exports = { schedule, cancel, start };
