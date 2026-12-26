@@ -25,6 +25,7 @@ function arm(job) {
   const timer = setTimeout(async () => {
     if (delay > 2_147_000_000) return arm({ ...job, due_at: Date.now() + 86_400_000 });
     timers.delete(job.id);
+    dueTimes.delete(job.id);
     const db = getDatabase();
     const claimed = db.prepare("DELETE FROM scheduled_jobs WHERE id = ? AND due_at = ?").run(job.id, job.due_at);
     if (!claimed.changes) return;
@@ -57,6 +58,7 @@ async function cancel(id) {
   const timer = timers.get(id);
   if (timer) clearTimeout(timer);
   timers.delete(id);
+  dueTimes.delete(id);
   return getDatabase().prepare("DELETE FROM scheduled_jobs WHERE id = ?").run(id).changes > 0;
 }
 
@@ -70,6 +72,7 @@ async function cancelGuild(guildId) {
     const timer = timers.get(row.id);
     if (timer) clearTimeout(timer);
     timers.delete(row.id);
+    dueTimes.delete(row.id);
     removed += getDatabase().prepare("DELETE FROM scheduled_jobs WHERE id = ?").run(row.id).changes;
   }
   return removed;
