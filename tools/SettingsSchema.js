@@ -21,6 +21,7 @@ const settings = createModel(config.usesProdCollections ? "settings" : "settings
   rolesMenu: [],
   moderation: { system: [], lockdownChannels: [], shadowbannedUsers: [], enforceReasons: false, reasons: [] },
   automod: {
+    autokick: {},
     kickDefaultAvatar: false,
     honeypot: { action: "ban", cleanup: true },
     ignoreModerators: true,
