@@ -88,7 +88,7 @@ const applyUpdate = (doc, update = {}, inserting = false) => {
       for (const [key, value] of Object.entries(values)) setPath(doc, key, clone(value));
     } else if (op === "$unset") {
       for (const key of Object.keys(values)) unsetPath(doc, key);
-    } else if (op === "$inc") {
+    } else if (op === "$max") {\n      for (const [key, value] of Object.entries(values)) { const current = getPath(doc, key); if (current === undefined || current < value) setPath(doc, key, value); }\n    } else if (op === "$inc") {
       for (const [key, value] of Object.entries(values)) setPath(doc, key, Number(getPath(doc, key) || 0) + value);
     } else if (op === "$push") {
       for (const [key, value] of Object.entries(values)) {
