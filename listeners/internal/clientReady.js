@@ -34,7 +34,9 @@ class ReadyListener extends Listener {
       // The website's command list, for when it runs without the bot (dashboard-only mode).
       if (!client.cluster || client.cluster.id === 0) {
         require("../../tools/commandCatalog").saveCatalog();
-        // Reminders that came due while the bot was offline.
+        // Restore durable SQLite jobs after the database and Discord client are ready.
+        require("../../tools/scheduler").start(client);
+        // Recover reminders that came due while the bot was offline.
         require("../../tools/reminders").recoverReminders().catch((err) => console.error("[reminders] Recovery failed", err));
         // YouTube, Twitch, Bluesky... notifications.
         require("../../tools/notifications").start();
