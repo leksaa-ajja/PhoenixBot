@@ -11,6 +11,25 @@ const fs = require("fs");
 const root = path.join(__dirname, "..");
 process.chdir(root);
 
+// config.json is intentionally gitignored because it contains deployment-specific
+// settings. CI uses the checked-in example config strictly as a test fixture.
+const configPath = path.join(root, "config.json");
+let generatedTestConfig = false;
+if (!fs.existsSync(configPath)) {
+  const examplePath = path.join(root, "example.config.json");
+  if (!fs.existsSync(examplePath)) {
+    console.error("Missing config.json and example.config.json; cannot run smoke tests.");
+    process.exit(1);
+  }
+  fs.copyFileSync(examplePath, configPath);
+  generatedTestConfig = true;
+}
+if (generatedTestConfig) {
+  process.on("exit", () => {
+    try { fs.unlinkSync(configPath); } catch {}
+  });
+}
+
 const { SapphireClient, container } = require("@sapphire/framework");
 const { GatewayIntentBits } = require("discord.js");
 
