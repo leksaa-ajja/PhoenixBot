@@ -20,7 +20,6 @@ a durable SQLite task scheduler and discord-hybrid-sharding.
 | `npm run dev` | Same, restarting on file changes (nodemon). |
 | `npm test` | Loads every command/listener and builds every slash command without logging in. Run before deploying. |
 | `npm run lint` | ESLint. `npm run lint:fix` fixes formatting. |
-| `npm run migrate` | Moves cases and levels into their own collections. `-- --dry-run` to preview. |
 | `npm run build:web` | Rebuilds the React website and dashboard into `frontend/dist`. |
 | `npm run dev:web` | Rebuilds the website on every change while you work on it. |
 
@@ -62,7 +61,7 @@ frontend/          Website and dashboard (React, built with esbuild)
   src/pages/         Dashboard pages
   src/components/emoji/  Emoji picker (the emoji list loads on demand)
 routers/           Public API (public.js for the website, api.js for UserDB) and short links
-scripts/           smoke-test.js, migrate-v2.js
+scripts/           smoke-test.js
 ```
 
 ## Writing a command
