@@ -4,16 +4,15 @@ A Discord bot by SylveonDev / Team Custard: moderation, automod, logging, welcom
 messages, verification, leveling, role menus, embeds, tags, translation and UserDB
 profiles, with a website and a web dashboard for server settings.
 
-Built on [Sapphire](https://www.sapphirejs.dev/) (discord.js 14), MongoDB with a
-Redis query cache, BullMQ for scheduled tasks and discord-hybrid-sharding.
+Built on [Sapphire](https://www.sapphirejs.dev/) (discord.js 14), SQLite persistence,
+a durable SQLite task scheduler and discord-hybrid-sharding.
 
 ## Running it
 
-1. Install Node.js 20 or newer.
+1. Install Node.js 22.5 or newer.
 2. `npm install`
 3. Copy `example.config.json` to `config.json` and `example.env` to `.env`, then fill them in.
-4. First time after updating from an older version: `npm run migrate` (see [docs/FARROW.md](docs/FARROW.md)).
-5. `npm start`
+4. `npm start`
 
 | Script | What it does |
 | --- | --- |
@@ -36,7 +35,7 @@ commands/          Slash + prefix commands, one file each (see "Writing a comman
 listeners/         Event listeners (logging, automod, welcomer, starboard, leveling...)
 interaction-handlers/  Buttons, select menus, modals, autocomplete
 preconditions/     Permission checks (module = per-server disable/override rules)
-scheduled-tasks/   Temp-ban expiry, autokick, reminders and counting roles (BullMQ)
+scheduled-tasks/   Handlers for persisted SQLite jobs (temp-ban, autokick, reminders...)
 tools/             Shared code
   PhoenixCommand.js    Base class for commands that work as slash and prefix
   CommandContext.js    One reply/defer API over messages and interactions
@@ -55,7 +54,7 @@ tools/             Shared code
   automod.js           Automod filters; automodRun.js acts on them
   commandCatalog.js    The command list shown on the website
   logging.js           Server log helper used by listeners/logging
-  models/              Case, LevelMember, Reminder, DashboardAudit... (Mongoose)
+  models/              Case, LevelMember, Reminder, DashboardAudit... (SQLite)
 web/               Dashboard backend: OAuth sessions, settings API, settings spec,
                    UserDB settings (userdb.js), audit log (audit.js)
 frontend/          Website and dashboard (React, built with esbuild)
