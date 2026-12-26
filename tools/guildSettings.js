@@ -1,7 +1,7 @@
 const ServerSettings = require("./SettingsSchema");
 
 /**
- * Loads a server's settings document (through the Redis query cache), creating it
+ * Loads a server's settings document (from SQLite), creating it
  * with defaults when it doesn't exist yet. The returned document can be modified
  * and saved.
  * @param {string} guildId
