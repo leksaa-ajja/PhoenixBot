@@ -5,12 +5,6 @@ const settings = require("../config.json");
 
 const botmode = settings.process.botmode;
 
-const TOKEN_ENV = {
-  prod: "TOKEN",
-  dev: "STAGINGTOKEN",
-  test: "TESTTOKEN",
-};
-
 const PREFIX_FOR_MODE = {
   prod: settings.prefix,
   custom: settings.prefix,
@@ -30,7 +24,11 @@ module.exports = {
   botmode,
   usesProdCollections,
   defaultPrefix: PREFIX_FOR_MODE[botmode] ?? settings.prefix,
-  token: () => process.env[TOKEN_ENV[botmode]],
+  token: () => {
+    const value = process.env.DISCORD_TOKEN;
+    if (!value) throw new Error("Missing required environment variable: DISCORD_TOKEN");
+    return value;
+  },
   // OAuth2 secret for the dashboard login (the app in dashboard.clientid).
   clientSecret: () => process.env.CLIENTSECRET,
   dashboard: {
