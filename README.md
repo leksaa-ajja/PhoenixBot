@@ -112,7 +112,7 @@ and the dashboard are one React app in `frontend/`. The website reads its data f
 
 The dashboard is `/dash`. People log in with Discord and can change settings for
 servers where they have Manage Server and the bot is present. Settings pages are drawn
-from `web/spec.js`; to add a setting, add it to the schema in `tools/SettingsSchema.js`
+from `web/spec.js`; to add a setting, add its default value in `tools/SettingsSchema.js`
 and describe it in `web/spec.js`. The API validates against the same description.
 
 The OAuth redirect URL `<dashboard.fullredirecturl>/dash/login` (or
