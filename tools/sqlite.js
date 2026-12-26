@@ -75,8 +75,8 @@ const matchesValue = (actual, expected) => {
         case "$lt": return actual < value;
         case "$lte": return actual <= value;
         case "$ne": return actual !== value;
-        case "$in": return value.includes(actual);
-        case "$nin": return !value.includes(actual);
+        case "$in": return Array.isArray(actual) ? actual.some((item) => value.includes(item)) : value.includes(actual);
+        case "$nin": return Array.isArray(actual) ? actual.every((item) => !value.includes(item)) : !value.includes(actual);
         case "$exists": return value ? actual !== undefined : actual === undefined;
         case "$regex": return new RegExp(value, expected.$options || "").test(String(actual ?? ""));
         default: return false;
@@ -198,9 +198,9 @@ const createModel = (collection, defaults = {}) => {
     },
     _delete(id) { return getDatabase().prepare("DELETE FROM documents WHERE collection=? AND id=?").run(collection, String(id)).changes; },
     _deleteRows(rows) { let deletedCount = 0; for (const row of rows) deletedCount += this._delete(row._id); return { acknowledged: true, deletedCount }; },
-    _updateRows(rows, update, options) {
+    _updateRows(rows, filter, update, options) {
       if (!rows.length && options.upsert) {
-        const doc = applyUpdate(this._defaults(update?._id ? { _id: update._id } : {}), update, true);
+        const doc = applyUpdate(this._defaults(filter), update, true);
         this._save(doc);
         return { acknowledged: true, matchedCount: 0, modifiedCount: 0, upsertedCount: 1 };
       }
@@ -213,8 +213,8 @@ const createModel = (collection, defaults = {}) => {
     countDocuments(filter = {}) { return new Query(this, filter, "count"); },
     updateOne(filter, update, options = {}) { return new Query(this, filter, "update", update, options); },
     updateMany(filter, update, options = {}) { return new Query(this, filter, "update", update, options); },
-    deleteOne(filter) { return new Query(this, filter, "delete"); },
-    deleteMany(filter) { return new Query(this, filter, "delete"); },
+    deleteOne(filter) { return new Query(this, filter, "deleteOne"); },
+    deleteMany(filter) { return new Query(this, filter, "deleteMany"); },
     findOneAndUpdate(filter, update, options = {}) { return new Query(this, filter, "findOneAndUpdate", update, options); },
     findOneAndDelete(filter) { return new Query(this, filter, "findOneAndDelete"); },
     findByIdAndDelete(id) { return new Query(this, { _id: String(id) }, "findByIdAndDelete"); },
