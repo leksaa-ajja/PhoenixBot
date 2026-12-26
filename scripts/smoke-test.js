@@ -4,12 +4,18 @@
 //
 //   npm test
 //
-// Needs config.json to exist, but no tokens or database connection.
+// Needs config.json to exist, but no real Discord credentials or database connection.
 const path = require("path");
 const fs = require("fs");
 
 const root = path.join(__dirname, "..");
 process.chdir(root);
+
+// A placeholder is sufficient for constructing Discord REST clients during static
+// loading. The smoke test never logs in or makes authenticated Discord requests.
+if (!process.env.DISCORD_TOKEN) {
+  process.env.DISCORD_TOKEN = "ci-smoke-test-token-not-valid";
+}
 
 // config.json is intentionally gitignored because it contains deployment-specific
 // settings. CI uses the checked-in example config strictly as a test fixture.
@@ -144,7 +150,6 @@ async function main() {
     for (const name of preconditionNames(command.preconditions)) {
       if (!preconditionStore.has(name)) fail(`precondition "${name}"`, `used by ${command.name} but not loaded`);
     }
-    // Commands that work outside servers mustn't make slash replies need channel permissions.
     if (command.guildOnly === false && preconditionNames(command.preconditions).includes("ClientPermissions")) {
       fail(`client permissions for ${command.name}`, "works outside servers but uses the full ClientPermissions check");
     }
@@ -185,7 +190,6 @@ async function main() {
     .map((c) => c.name);
   console.log(`Prefix-only commands: ${prefixOnly.join(", ") || "none"}`);
 
-  // The website's command list is built from the same commands.
   try {
     const catalog = require("../tools/commandCatalog").buildCatalog();
     if (!catalog?.commands.length) throw new Error("The command list for the website is empty.");
@@ -196,7 +200,6 @@ async function main() {
     fail("website command list", err);
   }
 
-  // The built website must exist, since server.js serves it as is.
   if (!fs.existsSync(path.join(root, "frontend/dist/index.html"))) {
     fail("website build", "frontend/dist/index.html is missing. Run `npm run build:web`.");
   }
