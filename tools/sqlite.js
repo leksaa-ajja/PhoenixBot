@@ -33,6 +33,9 @@ const getDatabase = () => {
       PRIMARY KEY (collection, id)
     );
     CREATE INDEX IF NOT EXISTS documents_collection ON documents(collection);
+    CREATE UNIQUE INDEX IF NOT EXISTS levelmember_guild_user ON documents(collection, json_extract(data, '$.guildId'), json_extract(data, '$.userId')) WHERE collection IN ('levelmembers', 'levelmembersStaging');
+    CREATE UNIQUE INDEX IF NOT EXISTS case_guild_caseid ON documents(collection, json_extract(data, '$.guildId'), json_extract(data, '$.caseId')) WHERE collection IN ('cases', 'casesStaging');
+    CREATE INDEX IF NOT EXISTS dashboard_audit_guild_date ON documents(collection, json_extract(data, '$.guildId'), json_extract(data, '$.createdAt')) WHERE collection IN ('dashboardaudits', 'dashboardauditsStaging');
     CREATE TABLE IF NOT EXISTS scheduled_jobs (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
