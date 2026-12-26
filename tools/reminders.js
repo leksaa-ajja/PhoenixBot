@@ -1,6 +1,4 @@
-// Reminders (/remind). Each one is a document plus a delayed BullMQ job; the job can
-// run on any cluster, since sending goes through Discord's API either way.
-const { container } = require("@sapphire/framework");
+// Reminders are persisted in SQLite and scheduled by the durable local scheduler.
 const { Routes } = require("discord.js");
 const Reminder = require("./models/Reminder");
 
@@ -12,10 +10,7 @@ const jobIdFor = (id) => `reminder-${id}`;
 
 function schedule(reminder) {
   const delay = Math.max(0, new Date(reminder.dueAt).getTime() - Date.now());
-  return container.tasks.create(
-    { name: "reminder", payload: { id: String(reminder._id) } },
-    { delay, customJobOptions: { jobId: jobIdFor(reminder._id), removeOnComplete: true, removeOnFail: true } },
-  );
+  return require("./scheduler").schedule("reminder", { id: String(reminder._id) }, delay, jobIdFor(reminder._id));
 }
 
 /** Creates a reminder. Throws a user-facing Error when it isn't allowed. */
@@ -42,7 +37,7 @@ async function cancelReminder(userId, idOrSuffix) {
   const found = mine.find((r) => String(r._id) === query) ?? (query.length >= 4 ? mine.find((r) => String(r._id).endsWith(query)) : null);
   if (!found) return null;
   await Reminder.deleteOne({ _id: found._id });
-  await container.tasks?.delete(jobIdFor(found._id)).catch(() => undefined);
+  await require("./scheduler").cancel(jobIdFor(found._id));
   return found;
 }
 
@@ -107,7 +102,7 @@ async function deliver(reminder) {
 
 /**
  * On start: deliver reminders that came due while the bot was down, and make sure
- * every other reminder still has its job (in case Redis lost them).
+ * every other reminder is restored into the SQLite scheduler.
  */
 async function recoverReminders() {
   const pending = await Reminder.find({}).lean().catch(() => []);
