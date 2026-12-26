@@ -128,7 +128,7 @@ class Query {
   async exec() {
     const rows = this.model._all().filter((doc) => matches(doc, this.filter));
     if (this.mode === "count") return rows.length;
-    if (this.mode === "update") return this.model._updateRows(rows, this.update, this.options);
+    if (this.mode === "update") return this.model._updateRows(rows, this.filter, this.update, this.options);
     if (this.mode === "delete") return this.model._deleteRows(rows);
     if (this.mode === "findOneAndUpdate") {
       let doc = rows[0];
@@ -156,7 +156,7 @@ class Query {
     const result = selected.map((doc) => this.projection
       ? Object.fromEntries(this.projection.filter((key) => getPath(doc, key) !== undefined).map((key) => [key, getPath(doc, key)]).concat([["_id", doc._id]]))
       : doc);
-    return this.mode === "one" ? (result[0] ?? null) : result;
+    const attach = (doc) => doc ? Object.assign(doc, { save: async () => this.model._save(doc), deleteOne: async () => ({ acknowledged: true, deletedCount: this.model._delete(doc._id) }) }) : null;\n    return this.mode === "one" ? attach(result[0] ?? null) : result.map(attach);
   }
 }
 
@@ -194,7 +194,7 @@ const createModel = (collection, defaults = {}) => {
     deleteMany(filter) { return new Query(this, filter, "delete"); },
     findOneAndUpdate(filter, update, options = {}) { return new Query(this, filter, "findOneAndUpdate", update, options); },
     findOneAndDelete(filter) { return new Query(this, filter, "findOneAndDelete"); },
-    findByIdAndDelete(id) { return new Query(this, { _id: String(id) }, "findByIdAndDelete"); },
+    findByIdAndDelete(id) { return new Query(this, { _id: String(id) }, "findByIdAndDelete"); },\n    findByIdAndUpdate(id, update, options = {}) { return new Query(this, { _id: String(id) }, "findOneAndUpdate", update, options); },
     async create(input) { return this._save({ ...clone(defaults), ...clone(input), _id: input._id || require("node:crypto").randomUUID() }); },
     async deleteById(id) { return { acknowledged: true, deletedCount: this._delete(id) }; },
   };
