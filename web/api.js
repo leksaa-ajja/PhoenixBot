@@ -629,7 +629,7 @@ router.patch("/guilds/:guildId/settings/:section", wrap(async (req, res) => {
   checkSection(section.id, clean, doc);
 
   for (const [key, value] of Object.entries(clean)) doc.set(key, value);
-  // Saving the document (not updateOne) also clears the bot's Redis query cache.
+  // Saving the document (not updateOne) persists the updated document to SQLite.
   await doc.save();
   // The notifications module watches each account once for every server following it.
   if (section.id === "notifications") await notifications.syncGuild(guildId, doc.notifications ?? []);
