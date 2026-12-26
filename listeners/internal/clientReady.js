@@ -14,6 +14,7 @@ class ReadyListener extends Listener {
    * @param {import("discord.js").Client} client
    */
   run(client) {
+    require("../../tools/scheduler").start(client);
     if (require("../../config.json").process.botmode == "custom") {
       // const bots = JSON.parse(
       //   fs.readFileSync(require("../../custombot").list, "utf8"),
@@ -30,9 +31,6 @@ class ReadyListener extends Listener {
         `Bot client successfully started as ${username} (${id})`,
       );
       require("../../tools/timedMessages").startTimedMessages();
-      // Each cluster watches the shared SQLite job table; a conditional delete
-      // ensures only one cluster executes a given job.
-      require("../../tools/scheduler").start(client);
       if (!client.cluster || client.cluster.id === 0) {
         require("../../tools/commandCatalog").saveCatalog();
         // Recover reminders that came due while the bot was offline.
