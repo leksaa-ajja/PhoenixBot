@@ -23,7 +23,7 @@ function arm(job) {
   clearTimeout(timers.get(job.id));
   const delay = Math.max(0, Number(job.due_at) - Date.now());
   const timer = setTimeout(async () => {
-    if (delay > 2_147_000_000) return arm({ ...job, due_at: Date.now() + 86_400_000 });
+    if (delay > 2_147_000_000) return arm(job);
     timers.delete(job.id);
     dueTimes.delete(job.id);
     const db = getDatabase();
