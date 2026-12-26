@@ -10,11 +10,9 @@ const { settings, defaultPrefix } = require("./config");
 ApplicationCommandRegistries.setDefaultBehaviorWhenNotIdentical(RegisterBehavior.BulkOverwrite);
 
 require("@sapphire/plugin-hmr/register");
-require("@sapphire/plugin-scheduled-tasks/register");
 
 class PhoenixClient extends SapphireClient {
   constructor() {
-    const redis = require("./parseRedisUrl").parse();
     super({
       shards: getInfo().SHARD_LIST,
       shardCount: getInfo().TOTAL_SHARDS,
@@ -42,17 +40,6 @@ class PhoenixClient extends SapphireClient {
       loadMessageCommandListeners: true,
       typing: true,
       partials: [Partials.Message, Partials.Reaction],
-      tasks: {
-        bull: {
-          connection: {
-            host: redis.host,
-            port: redis.port,
-            username: redis.username,
-            password: redis.password,
-            db: process.env["bullmq"] ? Number(process.env["bullmq"]) : undefined,
-          },
-        },
-      },
       hmr: {
         enabled: settings.enableHmr,
       },
