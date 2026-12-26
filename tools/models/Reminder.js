@@ -3,5 +3,5 @@ const { usesProdCollections } = require("../config");
 
 module.exports = createModel(usesProdCollections ? "reminders" : "remindersStaging", {
   dm: false,
-  createdAt: new Date().toISOString(),
+  createdAt: () => new Date().toISOString(),
 });
